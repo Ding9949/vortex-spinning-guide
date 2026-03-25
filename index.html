@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>涡流纺主控系统 | 业务逻辑全景图</title>
+<style>
+  :root {
+    --bg: #0a0e27;
+    --card: #141829;
+    --accent: #00d4ff;
+    --success: #00ff88;
+    --warning: #ffaa00;
+    --danger: #ff4444;
+    --text: #e8f0ff;
+    --text-muted: #8899bb;
+    --border: #1e2a4a;
+  }
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    background: linear-gradient(135deg, var(--bg) 0%, #0f1530 100%);
+    color: var(--text);
+    font-family: 'Segoe UI', 'PingFang SC', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10, 14, 39, 0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 2px solid var(--accent);
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  
+  nav .logo {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  
+  nav a {
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    transition: all .2s;
+    cursor: pointer;
+  }
+  
+  nav a:hover, nav a.active {
+    background: rgba(0, 212, 255, 0.15);
+    color: var(--accent);
+  }
+
+  .hero {
+    background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(0,153,204,0.05));
+    border-bottom: 2px solid var(--border);
+    padding: 48px 32px;
+    text-align: center;
+  }
+  
+  .hero h1 {
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--accent);
+    margin-bottom: 12px;
+    text-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+  }
+  
+  .hero p {
+    font-size: 16px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  section {
+    padding: 48px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .section-title {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 12px;
+    border-left: 4px solid var(--accent);
+    padding-left: 16px;
+  }
+
+  .section-desc {
+    color: var(--text-muted);
+    margin-bottom: 32px;
+    font-size: 15px;
+  }
+
+  /* ===== 指挥链图 ===== */
+  .command-chain {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    margin: 32px 0;
+  }
+
+  .chain-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin: 24px 0;
+    position: relative;
+  }
+
+  .chain-box {
+    background: linear-gradient(135deg, rgba(0,212,255,0.12), rgba(0,153,204,0.06));
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 24px;
+    min-width: 200px;
+    font-weight: 600;
+    color: var(--text);
+    box-shadow: 0 4px 16px rgba(0, 212, 255, 0.15);
+  }
+
+  .chain-box.command {
+    background: linear-gradient(135deg, rgba(255,170,0,0.12), rgba(200,130,0,0.06));
+    border-color: var(--warning);
+    color: var(--warning);
+  }
+
+  .chain-box.hardware {
+    background: linear-gradient(135deg, rgba(0,255,136,0.12), rgba(0,200,100,0.06));
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  .chain-box.sensor {
+    background: linear-gradient(135deg, rgba(255,68,68,0.12), rgba(200,50,50,0.06));
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .chain-arrow {
+    font-size: 28px;
+    color: var(--accent);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .chain-detail {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  /* ===== 功能卡片 ===== */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+    margin: 32px 0;
+  }
+
+  .feature-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    transition: all .3s;
+  }
+
+  .feature-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 8px 32px rgba(0, 212, 255, 0.1);
+  }
+
+  .feature-card h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .feature-card .subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .feature-card ul {
+    padding-left: 20px;
+  }
+
+  .feature-card li {
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    line-height: 1.6;
+  }
+
+  /* ===== 报警系统 ===== */
+  .alarm-system {
+    background: var(--card);
+    border: 2px solid var(--danger);
+    border-radius: 12px;
+    padding: 32px;
+    margin: 32px 0;
+  }
+
+  .alarm-level {
+    background: rgba(0,0,0,0.3);
+    border-left: 4px solid var(--danger);
+    padding: 16px;
+    margin: 16px 0;
+    border-radius: 6px;
+  }
+
+  .alarm-level.critical {
+    border-left-color: var(--danger);
+  }
+
+  .alarm-level.warning {
+    border-left-color: var(--warning);
+  }
+
+  .alarm-level.info {
+    border-left-color: var(--accent);
+  }
+
+  .alarm-code {
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 8px;
+  }
+
+  .alarm-level.warning .alarm-code {
+    color: var(--warning);
+  }
+
+  .alarm-level.info .alarm-code {
+    color: var(--accent);
+  }
+
+  .alarm-desc {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  .alarm-action {
+    font-size: 13px;
+    color: var(--text);
+    background: rgba(0,212,255,0.1);
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
+
+  /* ===== 状态机 ===== */
+  .state-machine {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    margin: 32px 0;
+  }
+
+  .state-box {
+    background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(0,153,204,0.04));
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin: 16px 0;
+    position: relative;
+  }
+
+  .state-box.active {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(0,153,204,0.08));
+  }
+
+  .state-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .state-desc {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+
+  .state-action {
+    background: rgba(0,0,0,0.3);
+    border-left: 3px solid var(--success);
+    padding: 10px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  /* ===== 数据流 ===== */
+  .data-flow {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    margin: 32px 0;
+  }
+
+  .flow-row {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: 20px;
+    margin: 20px 0;
+    align-items: center;
+  }
+
+  @media(max-width: 768px) {
+    .flow-row { grid-template-columns: 1fr; }
+  }
+
+  .flow-source, .flow-target {
+    background: rgba(0,212,255,0.1);
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .flow-desc {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 8px;
+  }
+
+  /* ===== 说明框 ===== */
+  .note-box {
+    background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(0,153,204,0.04));
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 20px;
+    margin: 24px 0;
+  }
+
+  .note-box strong {
+    color: var(--accent);
+  }
+
+  .note-box.warning {
+    background: linear-gradient(135deg, rgba(255,170,0,0.08), rgba(200,130,0,0.04));
+    border-left-color: var(--warning);
+  }
+
+  .note-box.warning strong {
+    color: var(--warning);
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 48px 0;
+  }
+
+  footer {
+    background: var(--card);
+    border-top: 2px solid var(--border);
+    padding: 32px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .highlight {
+    background: rgba(0,212,255,0.2);
+    padding: 2px 6px;
+    border-radius: 3px;
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">🎯 涡流纺主控</span>
+  <a href="#mission" class="active">核心任务</a>
+  <a href="#command-chain">指挥链</a>
+  <a href="#features">功能模块</a>
+  <a href="#alarm">报警系统</a>
+  <a href="#state">状态管理</a>
+  <a href="#data-flow">数据流</a>
+</nav>
+
+<div class="hero">
+  <h1>业务逻辑全景图</h1>
+  <p>这套系统到底在做什么？谁在管谁？出了事谁报警？</p>
+  <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px;">新任主管速成指南 · 5 分钟看懂系统的商业运作逻辑</p>
+</div>
+
+<!-- ===== 第一部分：核心任务 ===== -->
+<section id="mission">
+  <div class="section-title">🎯 核心任务：这套系统到底想做什么？</div>
+  <div class="section-desc">把一堆纤维变成一筒高质量的纱。就这么简单。</div>
+
+  <div class="note-box">
+    <strong>涡流纺的工艺原理：</strong> 纤维从喂纱口进来 → 经过牵伸机构被拉细 → 进入涡流管被加捻（扭转） → 卷绕在纱筒上 → 一筒纱就做好了。这个过程中，最关键的是三个数字：<span class="highlight">速度</span>、<span class="highlight">张力</span>、<span class="highlight">成形</span>。
+  </div>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>⚡ 速度（XSPD）</h3>
+      <div class="subtitle">纱线从涡流管出来的速度</div>
+      <ul>
+        <li><strong>目标：</strong> 越快越好（提高产量）</li>
+        <li><strong>限制：</strong> 不能太快（纱线会断）</li>
+        <li><strong>管理者：</strong> 主控系统下达指令</li>
+        <li><strong>执行者：</strong> 7 个变频器同步控制</li>
+        <li><strong>单位：</strong> m/min（米/分钟）</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>🔗 张力（MDR/WDR）</h3>
+      <div class="subtitle">纱线在牵伸区的拉力</div>
+      <ul>
+        <li><strong>目标：</strong> 张力恒定（纱线质量稳定）</li>
+        <li><strong>原理：</strong> 通过牵伸比（MDR）控制</li>
+        <li><strong>管理者：</strong> 主控计算目标频率</li>
+        <li><strong>执行者：</strong> 变频器精确控制电机转速</li>
+        <li><strong>公式：</strong> 主罗拉频率 = XSPD / MDR</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>🎨 成形（FD）</h3>
+      <div class="subtitle">纱筒上纱线的排列质量</div>
+      <ul>
+        <li><strong>问题：</strong> 高速卷绕时纱线容易重叠</li>
+        <li><strong>解决：</strong> 振动轴周期性抖动</li>
+        <li><strong>管理者：</strong> 主控下达防叠抖动指令</li>
+        <li><strong>执行者：</strong> 振动轴电机执行</li>
+        <li><strong>效果：</strong> 提升成品质量，减少废纱</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note-box warning">
+    <strong>🎯 主管的责任：</strong> 确保这三个指标在合理范围内。速度太快，纱线会断；张力不稳，纱线会毛躁；成形不好，客户会退货。所以主控系统的核心工作就是：<strong>在保证质量的前提下，尽可能提高速度。</strong>
+  </div>
+</section>
+
+<hr>
+
+<!-- ===== 第二部分：指挥链 ===== -->
+<section id="command-chain">
+  <div class="section-title">🔗 指挥链：谁在管谁？</div>
+  <div class="section-desc">一个完整的"上级-下级"关系链。主控是"大脑"，变频器是"四肢"，小车是"特种兵"。</div>
+
+  <div class="command-chain">
+    <div class="chain-item">
+      <div class="chain-box command">
+        <strong>① 主控制器（大脑）</strong>
+        <div class="chain-detail">STM32F407 · 决策中心</div>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div style="flex: 1;">
+        <div style="font-size: 13px; color: var(--text-muted);">
+          <strong>下达指令：</strong><br>
+          • 纱线速度 XSPD = 150 m/min<br>
+          • 牵伸比 MDR = 30<br>
+          • 启动防叠抖动<br>
+          • 启动小车去 A 区接头
+        </div>
+      </div>
+    </div>
+
+    <div class="chain-item">
+      <div class="chain-box hardware">
+        <strong>② 变频器（四肢）</strong>
+        <div class="chain-detail">7 路电机驱动 · 执行层</div>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div style="flex: 1;">
+        <div style="font-size: 13px; color: var(--text-muted);">
+          <strong>执行指令：</strong><br>
+          • M1（主罗拉）转速 = 150/30 = 5 Hz<br>
+          • M2（前罗拉）转速 = 150/20 = 7.5 Hz<br>
+          • M3（振动轴）启动抖动模式<br>
+          • 其他电机同步运转
+        </div>
+      </div>
+    </div>
+
+    <div class="chain-item">
+      <div class="chain-box hardware">
+        <strong>③ 小车系统（特种兵）</strong>
+        <div class="chain-detail">AD/JN 小车 · 自动化作业</div>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div style="flex: 1;">
+        <div style="font-size: 13px; color: var(--text-muted);">
+          <strong>执行任务：</strong><br>
+          • AD 小车：去 A 区喂纱<br>
+          • JN 小车：去 A 区接头<br>
+          • 完成后自动返回待命<br>
+          • 等待下一个任务指令
+        </div>
+      </div>
+    </div>
+
+    <div class="chain-item">
+      <div class="chain-box sensor">
+        <strong>④ 传感器（眼睛和耳朵）</strong>
+        <div class="chain-detail">QS/ADC · 反馈层</div>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div style="flex: 1;">
+        <div style="font-size: 13px; color: var(--text-muted);">
+          <strong>报告状态：</strong><br>
+          • QS 传感器：纱线正常 / 断了<br>
+          • ADC 采样：电流 2.5A / 超过 5A<br>
+          • 编码器：实际转速 5.02 Hz<br>
+          • 温度传感器：电机温度 45°C
+        </div>
+      </div>
+    </div>
+
+    <div class="chain-item">
+      <div class="chain-box command">
+        <strong>⑤ 主控反应（闭环）</strong>
+        <div class="chain-detail">根据反馈调整策略</div>
+      </div>
+      <div class="chain-arrow">→</div>
+      <div style="flex: 1;">
+        <div style="font-size: 13px; color: var(--text-muted);">
+          <strong>决策：</strong><br>
+          • 纱线断了？停止该锭，触发 AD/JN<br>
+          • 电流过高？降速或停机<br>
+          • 转速偏低？提高频率补偿<br>
+          • 温度过高？启动冷却风扇
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-box">
+    <strong>💡 关键理解：</strong> 这就是一个典型的"控制系统"。主控是"大脑"，它根据传感器的反馈信息，不断调整下给变频器和小车的指令，目的是让整个系统在"安全、高效、高质"的三角形内运行。
+  </div>
+</section>
+
+<hr>
+
+<!-- ===== 第三部分：功能模块 ===== -->
+<section id="features">
+  <div class="section-title">🛠️ 功能模块：代码在干什么？</div>
+  <div class="section-desc">把复杂的代码翻译成"业务功能"。每一段代码都有它的使命。</div>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>📊 速度同步模块</h3>
+      <div class="subtitle">sys_logic_main.c 的核心逻辑</div>
+      <ul>
+        <li><strong>功能：</strong> 根据纱线速度 XSPD 和各轴的牵伸比，计算每个电机的目标转速</li>
+        <li><strong>输入：</strong> XSPD（150 m/min）、MDR（30）、WDR（20）</li>
+        <li><strong>输出：</strong> 7 个变频器的目标频率</li>
+        <li><strong>周期：</strong> 100μs 执行一次（保证精度）</li>
+        <li><strong>公式：</strong> f_motor = XSPD / 牵伸比</li>
+        <li><strong>意义：</strong> 确保纱线张力恒定，质量稳定</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>🚨 断纱检测模块</h3>
+      <div class="subtitle">api_com_qs.c</div>
+      <ul>
+        <li><strong>功能：</strong> 实时监测纱线状态，一旦断纱立刻报警</li>
+        <li><strong>输入：</strong> QS 传感器信号（19200bps 串口）</li>
+        <li><strong>输出：</strong> 断纱信号 → 触发 AD/JN 小车</li>
+        <li><strong>反应时间：</strong> &lt; 1ms</li>
+        <li><strong>意义：</strong> 最小化损失，快速恢复生产</li>
+        <li><strong>特点：</strong> 采用滤波算法，避免误报</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>🤖 小车调度模块</h3>
+      <div class="subtitle">api_request.c</div>
+      <ul>
+        <li><strong>功能：</strong> 管理 AD（喂纱）和 JN（接头）小车的任务队列</li>
+        <li><strong>输入：</strong> 断纱位置、落筒信号</li>
+        <li><strong>输出：</strong> 小车移动指令</li>
+        <li><strong>容量：</strong> 最多 100 个并发请求</li>
+        <li><strong>算法：</strong> 链表 + 优先级调度</li>
+        <li><strong>意义：</strong> 自动化作业，减少人工干预</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>⚡ 变频器通信模块</h3>
+      <div class="subtitle">api_com_vfd.c</div>
+      <ul>
+        <li><strong>功能：</strong> 通过 RS485 总线与 7 个变频器实时通信</li>
+        <li><strong>协议：</strong> Modbus-RTU（工业标准）</li>
+        <li><strong>周期：</strong> 500μs 轮转一次</li>
+        <li><strong>内容：</strong> 下发频率 / 读取电流 / 读取故障码</li>
+        <li><strong>意义：</strong> 实现电机的精确控制和实时监测</li>
+        <li><strong>容错：</strong> 自动重试、超时检测</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>📈 电流采样模块</h3>
+      <div class="subtitle">drv_ang.c</div>
+      <ul>
+        <li><strong>功能：</strong> 采集每个电机的电流，用于过载检测和故障诊断</li>
+        <li><strong>输入：</strong> ADC 模拟信号（0-3.3V）</li>
+        <li><strong>输出：</strong> 电流值（0-10A）</li>
+        <li><strong>采样率：</strong> 每 100μs 采样一次</li>
+        <li><strong>意义：</strong> 及时发现电机问题，防止设备损伤</li>
+        <li><strong>应用：</strong> 过载保护、故障诊断</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>🎛️ 防叠抖动模块</h3>
+      <div class="subtitle">sys_logic_run.c 中的 FD 逻辑</div>
+      <ul>
+        <li><strong>功能：</strong> 在高速卷绕时，让振动轴周期性抖动，防止纱线重叠</li>
+        <li><strong>触发条件：</strong> 纱速 &gt; 150 m/min 且 FD 开关打开</li>
+        <li><strong>参数：</strong> 抖动幅度、频率、持续时间可配置</li>
+        <li><strong>意义：</strong> 提升成品质量，减少废纱率</li>
+        <li><strong>效果：</strong> 成品纱筒成形更美观，客户满意度提升</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note-box">
+    <strong>📝 代码翻译总结：</strong> 所有这些模块的目的只有一个——<strong>让这台机器自动地、精确地、安全地把纤维变成高质量的纱。</strong> 每一段代码都是为了这个目标服务的。
+  </div>
+</section>
+
+<hr>
+
+<!-- ===== 第四部分：报警系统 ===== -->
+<section id="alarm">
+  <div class="section-title">🚨 报警系统：出了事谁报信？</div>
+  <div class="section-desc">系统的"免疫系统"。一旦出现异常，立刻报警。共 29 级错误码。</div>
+
+  <div class="alarm-system">
+    <h3 style="color: var(--danger); margin-bottom: 20px;">🔴 严重故障（需要停机）</h3>
+    
+    <div class="alarm-level critical">
+      <div class="alarm-code">E-1: 电压异常</div>
+      <div class="alarm-desc">系统电压 &lt; 20V 或 &gt; 28V</div>
+      <div class="alarm-action">⚠️ 立即停机，检查电源</div>
+    </div>
+
+    <div class="alarm-level critical">
+      <div class="alarm-code">E-2: EEPROM 错误</div>
+      <div class="alarm-desc">参数存储芯片故障，无法读写</div>
+      <div class="alarm-action">⚠️ 立即停机，更换 EEPROM</div>
+    </div>
+
+    <div class="alarm-level critical">
+      <div class="alarm-code">E-3: 参数异常</div>
+      <div class="alarm-desc">工艺参数超出合理范围</div>
+      <div class="alarm-action">⚠️ 立即停机，重新配置参数</div>
+    </div>
+
+    <h3 style="color: var(--warning); margin: 32px 0 20px 0;">🟠 电机故障（可能需要停机）</h3>
+
+    <div class="alarm-level warning">
+      <div class="alarm-code">E-10 ~ E-19: M1 电机故障</div>
+      <div class="alarm-desc">E-10 短路 | E-11 超速 | E-12 过载 | E-13 超功率</div>
+      <div class="alarm-action">⚠️ 停止 M1 电机，检查变频器和电机连接</div>
+    </div>
+
+    <div class="alarm-level warning">
+      <div class="alarm-code">E-20 ~ E-29: M2 电机故障</div>
+      <div class="alarm-desc">E-20 短路 | E-21 超速 | E-22 过载 | E-23 超功率</div>
+      <div class="alarm-action">⚠️ 停止 M2 电机，检查变频器和电机连接</div>
+    </div>
+
+    <h3 style="color: var(--accent); margin: 32px 0 20px 0;">🔵 工作状态（信息提示）</h3>
+
+    <div class="alarm-level info">
+      <div class="alarm-code">S-1: 正常运行</div>
+      <div class="alarm-desc">系统运行正常，所有指标在范围内</div>
+      <div class="alarm-action">ℹ️ 无需处理，继续生产</div>
+    </div>
+
+    <div class="alarm-level info">
+      <div class="alarm-code">S-2: 断纱</div>
+      <div class="alarm-desc">QS 传感器检测到纱线断裂</div>
+      <div class="alarm-action">ℹ️ 自动触发 AD/JN 小车处理</div>
+    </div>
+
+    <div class="alarm-level info">
+      <div class="alarm-code">S-3: 小车忙碌</div>
+      <div class="alarm-desc">AD 或 JN 小车正在执行任务</div>
+      <div class="alarm-action">ℹ️ 等待小车完成，无需干预</div>
+    </div>
+  </div>
+
+  <div class="note-box warning">
+    <strong>🎯 主管的职责：</strong> 当系统报出 E-1 ~ E-3 的严重错误时，必须立即停机。当报出 E-10 ~ E-29 的电机故障时，需要检查硬件连接。当报出 S-1 ~ S-3 的状态信息时，系统会自动处理，无需人工干预。
+  </div>
+</section>
+
+<hr>
+
+<!-- ===== 第五部分：状态管理 ===== -->
+<section id="state">
+  <div class="section-title">🔄 状态管理：系统的"生命周期"</div>
+  <div class="section-desc">系统从上电到运行，会经历 4 个状态。每个状态有不同的职责。</div>
+
+  <div class="state-machine">
+    <div class="state-box active">
+      <div class="state-name">① POWER_UP（上电自检）</div>
+      <div class="state-desc">系统刚启动，正在进行初始化和自检</div>
+      <div class="state-action">
+        <strong>系统在做：</strong><br>
+        • 检查硬件是否正常（电压、EEPROM、CAN 总线）<br>
+        • 采集 ADC 零点偏移（用于后续电流采样的基准）<br>
+        • 初始化所有驱动和通信接口<br>
+        • 预计耗时：50~100ms
+      </div>
+    </div>
+
+    <div class="state-box">
+      <div class="state-name">② WAIT（待机状态）</div>
+      <div class="state-desc">系统已准备好，等待操作员启动</div>
+      <div class="state-action">
+        <strong>系统在做：</strong><br>
+        • 监听启动按钮（BT_START）<br>
+        • 持续采集传感器数据（保持系统活跃）<br>
+        • 准备好所有电机和小车<br>
+        • 等待操作员按下启动按钮
+      </div>
+    </div>
+
+    <div class="state-box">
+      <div class="state-name">③ RUN（运行状态）</div>
+      <div class="state-desc">系统正在纺纱，这是最重要的状态</div>
+      <div class="state-action">
+        <strong>系统在做：</strong><br>
+        • 电机全速运转，纺纱速度达到设定值<br>
+        • 实时监测纱线质量（QS 传感器）<br>
+        • 实时监测电机状态（电流、温度）<br>
+        • 一旦有异常立刻反应（断纱、过载等）<br>
+        • 监听停止按钮（BT_STOP）
+      </div>
+    </div>
+
+    <div class="state-box">
+      <div class="state-name">④ TEST（测试状态）</div>
+      <div class="state-desc">系统进入测试模式，用于调试和验证</div>
+      <div class="state-action">
+        <strong>系统在做：</strong><br>
+        • 允许手动控制每个电机的转速<br>
+        • 允许手动触发小车移动<br>
+        • 实时显示所有传感器数据<br>
+        • 用于现场调试和故障排查
+      </div>
+    </div>
+  </div>
+
+  <div class="note-box">
+    <strong>💡 状态转移逻辑：</strong><br>
+    POWER_UP → WAIT（自检完成） → RUN（按下启动按钮） → WAIT（按下停止按钮）<br>
+    任何时候都可以进入 TEST 状态（用于调试）
+  </div>
+</section>
+
+<hr>
+
+<!-- ===== 第六部分：数据流 ===== -->
+<section id="data-flow">
+  <div class="section-title">📊 数据流：信息怎么流动？</div>
+  <div class="section-desc">从输入到输出，数据在系统中的完整流向。</div>
+
+  <div class="data-flow">
+    <h3 style="color: var(--accent); margin-bottom: 24px;">输入数据流</h3>
+    
+    <div class="flow-row">
+      <div class="flow-source">📱 HMI 显示屏</div>
+      <div class="flow-desc">操作员设置纱速、牵伸比等参数</div>
+      <div class="flow-target">🧠 主控制器</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-source">🔘 按钮/开关</div>
+      <div class="flow-desc">启动、停止、模式选择</div>
+      <div class="flow-target">🧠 主控制器</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-source">📡 CAN 总线</div>
+      <div class="flow-desc">来自 12 个子节点的状态反馈</div>
+      <div class="flow-target">🧠 主控制器</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-source">🎯 QS 传感器</div>
+      <div class="flow-desc">纱线状态（正常/断裂）</div>
+      <div class="flow-target">🧠 主控制器</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-source">⚡ ADC 采样</div>
+      <div class="flow-desc">电机电流、温度等模拟信号</div>
+      <div class="flow-target">🧠 主控制器</div>
+    </div>
+
+    <h3 style="color: var(--accent); margin: 32px 0 24px 0;">处理逻辑</h3>
+    
+    <div style="background: rgba(0,212,255,0.1); border-left: 4px solid var(--accent); padding: 20px; border-radius: 6px; margin: 16px 0;">
+      <strong>主控制器的决策过程：</strong><br>
+      1️⃣ 读取所有输入数据<br>
+      2️⃣ 执行状态机逻辑（当前是什么状态？）<br>
+      3️⃣ 根据状态和输入数据做出决策<br>
+      4️⃣ 生成输出指令<br>
+      5️⃣ 发送给执行器
+    </div>
+
+    <h3 style="color: var(--accent); margin: 32px 0 24px 0;">输出数据流</h3>
+
+    <div class="flow-row">
+      <div class="flow-source">🧠 主控制器</div>
+      <div class="flow-desc">下发频率指令、启动/停止信号</div>
+      <div class="flow-target">⚙️ 变频器</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-source">🧠 主控制器</div>
+      <div class="flow-desc">小车移动指令（位置、方向、速度）</div>
+      <div class="flow-target">🤖 AD/JN 小车</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-source">🧠 主控制器</div>
+      <div class="flow-desc">实时状态、错误码、运行参数</div>
+      <div class="flow-target">📱 HMI 显示屏</div>
+    </div>
+
+    <div class="flow-row">
+      <div class="flow-source">🧠 主控制器</div>
+      <div class="flow-desc">状态报告、故障诊断信息</div>
+      <div class="flow-target">📊 日志系统</div>
+    </div>
+  </div>
+
+  <div class="note-box">
+    <strong>🔄 闭环控制：</strong> 这不是单向的"输入→处理→输出"，而是一个闭环。系统根据输出的结果（反馈），不断调整自己的决策。这就是"控制系统"的精妙之处。
+  </div>
+</section>
+
+<hr>
+
+<!-- ===== 总结 ===== -->
+<section>
+  <div class="section-title">🎓 总结：新任主管需要知道的 5 件事</div>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>1️⃣ 这是什么？</h3>
+      <div class="subtitle">系统的定位</div>
+      <ul>
+        <li>一套自动化纺纱控制系统</li>
+        <li>对标日本村田 EX870</li>
+        <li>完全国产，技术自主</li>
+        <li>工业级可靠性</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>2️⃣ 它在做什么？</h3>
+      <div class="subtitle">系统的使命</div>
+      <ul>
+        <li>把纤维变成高质量的纱</li>
+        <li>精确控制速度、张力、成形</li>
+        <li>自动化处理断纱和落筒</li>
+        <li>24 小时不停机生产</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>3️⃣ 谁在管谁？</h3>
+      <div class="subtitle">系统的指挥链</div>
+      <ul>
+        <li>主控是"大脑"，下达指令</li>
+        <li>变频器是"四肢"，执行指令</li>
+        <li>小车是"特种兵"，处理特殊任务</li>
+        <li>传感器是"眼睛"，反馈信息</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>4️⃣ 出了事谁报警？</h3>
+      <div class="subtitle">系统的保护机制</div>
+      <ul>
+        <li>E-1~E-3：严重故障，立即停机</li>
+        <li>E-10~E-29：电机故障，检查硬件</li>
+        <li>S-1~S-3：工作状态，自动处理</li>
+        <li>共 29 级错误码，覆盖所有场景</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>5️⃣ 怎么管理它？</h3>
+      <div class="subtitle">主管的职责</div>
+      <ul>
+        <li>定期检查硬件状态</li>
+        <li>根据生产需求调整参数</li>
+        <li>监控错误码，及时处理故障</li>
+        <li>收集数据，优化工艺</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h3>🎯 最后一句话</h3>
+      <div class="subtitle">主管的核心责任</div>
+      <ul>
+        <li><strong>目标：</strong> 在保证质量的前提下，尽可能提高产量</li>
+        <li><strong>方法：</strong> 通过调整参数（速度、牵伸比、防叠）</li>
+        <li><strong>保障：</strong> 系统会自动报警和保护</li>
+        <li><strong>结果：</strong> 高质量、高产量、低成本</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  涡流纺主控系统 · 业务逻辑全景图 · 2026 年 3 月<br>
+  新任主管速成指南 · 一图看懂系统的商业运作逻辑<br>
+  <strong style="color: var(--accent);">从代码到业务 · 从技术到管理</strong>
+</footer>
+
+</body>
+</html>
